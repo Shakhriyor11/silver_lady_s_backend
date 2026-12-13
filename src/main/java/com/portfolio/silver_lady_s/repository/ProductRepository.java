@@ -59,6 +59,32 @@ public interface ProductRepository extends JpaRepository<Product, Long>, Product
     @Query("SELECT p.id FROM Product p ORDER BY p.price DESC")
     Page<Long> findIdsByOrderByPriceDesc(Pageable pageable);
 
+    // ── POS: artikul va kam qolgan mahsulotlar ───────────────────────────────
+
+    boolean existsBySku(String sku);
+
+    boolean existsBySkuAndIdNot(String sku, Long id);
+
+    /**
+     * Kam qolgan (qoldiq <= threshold) FAOL mahsulotlar, kamdan ko'pga. O'lchamli mahsulotda har bir o'lcham
+     * alohida qator (o'lcham qoldig'i), o'lchamsizda mahsulotning o'zi.
+     * Ustunlar: product_id, name, sku, size_entry_id, size, quantity (PosServiceImpl shu tartibni kutadi).
+     */
+    @Query(value = """
+            SELECT p.id AS product_id, p.name AS name, p.sku AS sku,
+                   CAST(NULL AS BIGINT) AS size_entry_id, CAST(NULL AS VARCHAR) AS size, p.stock_quantity AS quantity
+            FROM products p
+            WHERE p.active = true AND p.stock_quantity <= :threshold
+              AND NOT EXISTS (SELECT 1 FROM product_size_stock s WHERE s.product_id = p.id)
+            UNION ALL
+            SELECT p.id, p.name, p.sku, s.id, s.size, s.quantity
+            FROM products p
+            JOIN product_size_stock s ON s.product_id = p.id
+            WHERE p.active = true AND s.quantity <= :threshold
+            ORDER BY quantity, name, size
+            """, nativeQuery = true)
+    List<Object[]> findLowStock(@Param("threshold") int threshold);
+
     // ── Checkout: pessimistic lock (SELECT … FOR UPDATE) ─────────────────────
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

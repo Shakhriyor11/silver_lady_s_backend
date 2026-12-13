@@ -32,6 +32,14 @@ public class UpdateProductRequest {
     @NotNull @Positive
     private BigDecimal price;
 
+    /** Tannarx (ixtiyoriy, >= 0). Yuborilmasa (null) — o'zgarmaydi: eski admin forma tannarxni o'chirib yubormasin */
+    @DecimalMin("0.00")
+    private BigDecimal costPrice;
+
+    /** Artikul (ixtiyoriy, unikal). null — o'zgarmaydi; bo'sh qator — artikulni o'chiradi */
+    @Size(max = 64)
+    private String sku;
+
     @Min(0) @Max(100)
     private Integer discountPercent;
 

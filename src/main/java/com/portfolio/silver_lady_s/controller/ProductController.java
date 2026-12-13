@@ -4,6 +4,7 @@ import com.portfolio.silver_lady_s.dto.PageResponse;
 import com.portfolio.silver_lady_s.dto.product.CategoryDiscountRequest;
 import com.portfolio.silver_lady_s.dto.product.CreateProductRequest;
 import com.portfolio.silver_lady_s.dto.product.HomeSectionDto;
+import com.portfolio.silver_lady_s.dto.product.ProductAdminDto;
 import com.portfolio.silver_lady_s.dto.product.ProductDto;
 import com.portfolio.silver_lady_s.dto.product.SizeCountDto;
 import com.portfolio.silver_lady_s.dto.product.UpdateProductRequest;
@@ -84,6 +85,13 @@ public class ProductController {
             productViewService.recordView(up.getUserId(), id);
         }
         return dto;
+    }
+
+    /** Admin: tannarx bilan. Ommaviy GET /{id} tannarxni hech qachon qaytarmaydi */
+    @GetMapping("/{id}/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ProductAdminDto getAdminById(@PathVariable Long id) {
+        return productService.getAdminById(id);
     }
 
     @GetMapping("/{id}/similar")

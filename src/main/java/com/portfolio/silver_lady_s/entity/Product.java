@@ -77,6 +77,17 @@ public class Product extends BaseTimeEntity {
     @Column(name = "archived_at")
     private Instant archivedAt;
 
+    /** Artikul (POS kassa qidiruvi uchun); unikal, ixtiyoriy */
+    @Column(name = "sku", length = 64, unique = true)
+    private String sku;
+
+    /**
+     * Tannarx — faqat admin va POS ko'radi. Ommaviy ProductDto'ga HECH QACHON qo'shilmaydi
+     * (GET /api/products/** hammaga ochiq); ProductAdminDto va PosCatalogItemDto orqali chiqadi.
+     */
+    @Column(name = "cost_price", precision = 19, scale = 2)
+    private BigDecimal costPrice;
+
     /** SEO-friendly URL bo'lagi, nom + id dan avtomatik yasaladi, bir marta o'rnatilib keyin o'zgarmaydi */
     @Column(unique = true, length = 220)
     private String slug;

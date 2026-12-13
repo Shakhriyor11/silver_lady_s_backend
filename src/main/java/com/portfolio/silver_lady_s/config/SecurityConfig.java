@@ -85,6 +85,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/orders").authenticated()
                         .requestMatchers("/api/orders/my/**").authenticated()
 
+                        // POS kassa: low-stock va conflicts — ADMIN yoki POS; qolgan /api/pos/** — faqat POS.
+                        // Aniqroq qoida oldin turishi shart (birinchi mos kelgani ishlaydi).
+                        .requestMatchers(HttpMethod.GET, "/api/pos/low-stock", "/api/pos/conflicts").hasAnyRole("ADMIN", "POS")
+                        .requestMatchers("/api/pos/**").hasRole("POS")
+
                         // admin only
                         .requestMatchers(HttpMethod.GET,   "/api/users").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET,   "/api/orders").hasRole("ADMIN")
