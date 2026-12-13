@@ -19,7 +19,7 @@ import java.io.IOException;
 import java.time.Duration;
 
 /**
- * IP manzili bo'yicha login/register endpointlarini himoyalaydi.
+ * IP manzili bo'yicha admin login endpointini himoyalaydi.
  * Har IP uchun 1 daqiqada maksimal 10 ta urinish.
  * Limitdan oshilsa 429 Too Many Requests qaytaradi.
  * app.rate-limit.enabled=false bilan o'chiriladi (masalan, test muhitida).
@@ -37,10 +37,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private boolean enabled;
 
     private static final int    MAX_REQUESTS_PER_MINUTE = 10;
-    private static final String LOGIN_PATH    = "/api/auth/login";
-    private static final String REGISTER_PATH = "/api/auth/register";
+    private static final String LOGIN_PATH = "/api/admin/auth/login";
 
-    // Caffeine: 10 daqiqa ishlatilmagan IP avtomatik o'chiriladi; max 50 000 ta yozuv
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofMinutes(10))
             .maximumSize(50_000)
@@ -51,18 +49,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
 
-        if (!enabled) {
+        if (!enabled || !request.getRequestURI().equals(LOGIN_PATH)) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String path = request.getRequestURI();
-        if (!path.equals(LOGIN_PATH) && !path.equals(REGISTER_PATH)) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        String ip     = getClientIp(request);
+        String ip = getClientIp(request);
         Bucket bucket = buckets.get(ip, this::newBucket);
 
         if (bucket.tryConsume(1)) {

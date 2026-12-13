@@ -30,6 +30,7 @@ class OrderServiceImplTest {
     @Mock private CartRepository cartRepository;
     @Mock private CartItemRepository cartItemRepository;
     @Mock private UserRepository userRepository;
+    @Mock private ProductRepository productRepository;
 
     @InjectMocks private OrderServiceImpl orderService;
 
@@ -47,7 +48,8 @@ class OrderServiceImplTest {
         product.setId(10L);
         product.setName("Oltin uzuk");
         product.setPrice(new BigDecimal("150000.00"));
-        product.setCategory(category);
+        product.setStockQuantity(10);
+        product.getCategories().add(category);
         product.setActive(true);
 
         user = new User();
@@ -69,6 +71,7 @@ class OrderServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartId(5L)).thenReturn(List.of(cartItem));
+        when(productRepository.findAllByIdsForUpdate(List.of(10L))).thenReturn(List.of(product));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
         CheckoutRequest request = new CheckoutRequest();
@@ -94,6 +97,7 @@ class OrderServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartId(5L)).thenReturn(List.of(cartItem));
+        when(productRepository.findAllByIdsForUpdate(List.of(10L))).thenReturn(List.of(product));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
         CheckoutRequest request = new CheckoutRequest();
@@ -134,6 +138,7 @@ class OrderServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
         when(cartItemRepository.findByCartId(5L)).thenReturn(List.of(cartItem));
+        when(productRepository.findAllByIdsForUpdate(any())).thenReturn(List.of(product));
 
         CheckoutRequest request = new CheckoutRequest();
         request.setShippingAddress("Toshkent");

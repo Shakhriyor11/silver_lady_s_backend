@@ -26,6 +26,9 @@ public class CreateProductRequest {
     @Size(max = 10000) private String descriptionRu;
     @Size(max = 10000) private String descriptionEn;
 
+    @Min(0)
+    private Integer stockQuantity = 0;
+
     @NotNull @Positive
     private BigDecimal price;
 
@@ -41,5 +44,14 @@ public class CreateProductRequest {
     @NotEmpty @Size(max = 5)
     private List<Long> categoryIds;
 
+    @Size(max = 20)
+    private List<SizeEntryRequest> sizeEntries;
+
     private Boolean active;
+
+    @AssertTrue(message = "discountEndsAt must be after discountStartsAt")
+    private boolean isDiscountDatesValid() {
+        if (discountStartsAt == null || discountEndsAt == null) return true;
+        return discountEndsAt.isAfter(discountStartsAt);
+    }
 }

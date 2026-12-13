@@ -2,11 +2,9 @@ package com.portfolio.silver_lady_s.service.impl;
 
 import com.portfolio.silver_lady_s.dto.auth.AuthResponse;
 import com.portfolio.silver_lady_s.dto.auth.LoginRequest;
-import com.portfolio.silver_lady_s.dto.auth.RegisterRequest;
 import com.portfolio.silver_lady_s.entity.RefreshToken;
 import com.portfolio.silver_lady_s.entity.User;
 import com.portfolio.silver_lady_s.entity.UserRole;
-import com.portfolio.silver_lady_s.exception.ConflictException;
 import com.portfolio.silver_lady_s.exception.UnauthorizedException;
 import com.portfolio.silver_lady_s.repository.RefreshTokenRepository;
 import com.portfolio.silver_lady_s.repository.UserRepository;
@@ -36,26 +34,6 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public AuthResponse register(RegisterRequest req) {
-        String email = req.getEmail().trim().toLowerCase();
-
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new ConflictException("Email already registered");
-        }
-
-        User u = new User();
-        u.setFullName(req.getFullName().trim());
-        u.setEmail(email);
-        u.setPhone(req.getPhone() == null ? null : req.getPhone().trim());
-        u.setPasswordHash(passwordEncoder.encode(req.getPassword()));
-        u.setRole(UserRole.USER);
-
-        User saved = userRepository.save(u);
-        return buildAuthResponse(saved);
-    }
-
-    @Override
-    @Transactional
     public AuthResponse login(LoginRequest req) {
         String email = req.getEmail().trim().toLowerCase();
 
@@ -64,6 +42,10 @@ public class AuthServiceImpl implements AuthService {
 
         if (!passwordEncoder.matches(req.getPassword(), u.getPasswordHash())) {
             throw new UnauthorizedException("Invalid credentials");
+        }
+
+        if (u.getRole() != UserRole.ADMIN) {
+            throw new UnauthorizedException("Access denied");
         }
 
         return buildAuthResponse(u);
@@ -76,7 +58,6 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
 
         if (rt.isRevoked()) {
-            // Token reuse aniqlandi — foydalanuvchining barcha tokenlarini bekor qilamiz
             refreshTokenRepository.revokeAllByUserId(rt.getUser().getId());
             throw new UnauthorizedException("Refresh token already used — all sessions revoked");
         }
@@ -87,7 +68,6 @@ public class AuthServiceImpl implements AuthService {
             throw new UnauthorizedException("Refresh token expired");
         }
 
-        // Token rotation: eskini bekor qilib, yangi juft chiqaramiz
         rt.setRevoked(true);
         refreshTokenRepository.save(rt);
 
@@ -109,6 +89,8 @@ public class AuthServiceImpl implements AuthService {
         refreshTokenRepository.revokeAllByUserId(userId);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+
     private AuthResponse buildAuthResponse(User user) {
         String accessToken = jwtService.generateAccessToken(user);
         RefreshToken rt = new RefreshToken();
@@ -116,6 +98,10 @@ public class AuthServiceImpl implements AuthService {
         rt.setUser(user);
         rt.setExpiresAt(Instant.now().plus(refreshTokenDays, ChronoUnit.DAYS));
         refreshTokenRepository.save(rt);
-        return new AuthResponse(accessToken, rt.getToken());
+
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(rt.getToken())
+                .build();
     }
 }

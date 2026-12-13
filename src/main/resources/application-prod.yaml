@@ -7,9 +7,14 @@ spring:
       max-file-size: ${MEDIA_MAX_FILE_SIZE:10MB}
       max-request-size: ${MEDIA_MAX_REQUEST_SIZE:50MB}
 
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 1
+    locations: classpath:db/migration
+
   jpa:
     hibernate:
-      # Production da DDL o'zgartirilmaydi — faqat schema mavjudligini tekshiradi
       ddl-auto: validate
     show-sql: false
     properties:
