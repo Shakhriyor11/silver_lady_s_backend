@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
+import org.springframework.test.util.ReflectionTestUtils;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -162,6 +163,9 @@ class ProductServiceImplTest {
         when(em.createNativeQuery(anyString())).thenReturn(nativeQuery);
         when(nativeQuery.setParameter(anyString(), any())).thenReturn(nativeQuery);
 
+        // @InjectMocks konstruktor orqali yaratadi, shuning uchun @PersistenceContext maydoni alohida beriladi
+        ReflectionTestUtils.setField(productService, "em", em);
+
         productService.archive(10L);
 
         assertThat(product.isActive()).isFalse();
@@ -203,7 +207,7 @@ class ProductServiceImplTest {
 
     @Test
     void getSimilarProducts_productNotFound_throwsNotFoundException() {
-        when(productRepository.findByIdAndActiveTrue(99L)).thenReturn(Optional.empty());
+        when(productRepository.findWithCategoryById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> productService.getSimilarProducts(99L, 5))
                 .isInstanceOf(NotFoundException.class);

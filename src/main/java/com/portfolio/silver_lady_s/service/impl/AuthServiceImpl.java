@@ -44,7 +44,8 @@ public class AuthServiceImpl implements AuthService {
             throw new UnauthorizedException("Invalid credentials");
         }
 
-        if (u.getRole() != UserRole.ADMIN) {
+        // ADMIN — boshqaruv paneli; POS — do'kon kassasi qurilmasi (huquqlari faqat /api/pos/** bilan cheklangan)
+        if (u.getRole() != UserRole.ADMIN && u.getRole() != UserRole.POS) {
             throw new UnauthorizedException("Access denied");
         }
 

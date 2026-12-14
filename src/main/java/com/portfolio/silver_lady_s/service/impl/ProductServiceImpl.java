@@ -5,6 +5,7 @@ import com.portfolio.silver_lady_s.dto.PageResponse;
 import com.portfolio.silver_lady_s.dto.category.CategoryDto;
 import com.portfolio.silver_lady_s.dto.product.CreateProductRequest;
 import com.portfolio.silver_lady_s.dto.product.HomeSectionDto;
+import com.portfolio.silver_lady_s.dto.product.ProductAdminDto;
 import com.portfolio.silver_lady_s.dto.product.ProductDto;
 import com.portfolio.silver_lady_s.dto.product.SizeCountDto;
 import com.portfolio.silver_lady_s.dto.product.SizeEntryRequest;
@@ -13,6 +14,7 @@ import com.portfolio.silver_lady_s.entity.Category;
 import com.portfolio.silver_lady_s.entity.Product;
 import com.portfolio.silver_lady_s.entity.ProductSizeEntry;
 import com.portfolio.silver_lady_s.exception.BadRequestException;
+import com.portfolio.silver_lady_s.exception.ConflictException;
 import com.portfolio.silver_lady_s.exception.NotFoundException;
 import com.portfolio.silver_lady_s.repository.CategoryRepository;
 import com.portfolio.silver_lady_s.repository.ProductRepository;
@@ -193,6 +195,7 @@ public class ProductServiceImpl implements ProductService {
         p.setDescriptionRu(req.getDescriptionRu());
         p.setDescriptionEn(req.getDescriptionEn());
         p.setPrice(req.getPrice());
+        applyCostAndSku(p, req.getCostPrice(), req.getSku());
         p.setDiscountPercent(req.getDiscountPercent());
         p.setDiscountAmount(req.getDiscountAmount());
         p.setDiscountStartsAt(req.getDiscountStartsAt());
@@ -239,6 +242,7 @@ public class ProductServiceImpl implements ProductService {
         p.setDescriptionRu(req.getDescriptionRu());
         p.setDescriptionEn(req.getDescriptionEn());
         p.setPrice(req.getPrice());
+        applyCostAndSku(p, req.getCostPrice(), req.getSku());
         p.setDiscountPercent(req.getDiscountPercent());
         p.setDiscountAmount(req.getDiscountAmount());
         p.setDiscountStartsAt(req.getDiscountStartsAt());
@@ -260,6 +264,33 @@ public class ProductServiceImpl implements ProductService {
         }
 
         return ProductDto.from(productRepository.save(p));
+    }
+
+    /**
+     * Tannarx va artikul: null — o'zgarmaydi (eski admin forma ularni yubormaydi, o'chirib yubormasligi kerak);
+     * artikul bo'sh qator bo'lsa o'chiriladi. Artikul boshqa mahsulotda bo'lsa — 409.
+     */
+    private void applyCostAndSku(Product p, BigDecimal costPrice, String sku) {
+        if (costPrice != null) p.setCostPrice(costPrice);
+        if (sku == null) return;
+        String clean = sku.trim();
+        if (clean.isEmpty()) {
+            p.setSku(null);
+            return;
+        }
+        boolean taken = p.getId() == null
+                ? productRepository.existsBySku(clean)
+                : productRepository.existsBySkuAndIdNot(clean, p.getId());
+        if (taken) throw new ConflictException("SKU already in use: " + clean);
+        p.setSku(clean);
+    }
+
+    /** Admin: mahsulot tannarx bilan (arxivlanganlar ham) */
+    @Override
+    @Transactional(readOnly = true)
+    public ProductAdminDto getAdminById(Long id) {
+        return ProductAdminDto.from(productRepository.findByIdWithImages(id)
+                .orElseThrow(() -> new NotFoundException("Product not found: id=" + id)));
     }
 
     /** active holatini o'zgartiradi va arxivga tushgan vaqtni (archivedAt) yuritadi */

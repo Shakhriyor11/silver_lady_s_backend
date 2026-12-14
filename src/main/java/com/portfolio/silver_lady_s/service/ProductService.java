@@ -3,6 +3,7 @@ package com.portfolio.silver_lady_s.service;
 import com.portfolio.silver_lady_s.dto.PageResponse;
 import com.portfolio.silver_lady_s.dto.product.CreateProductRequest;
 import com.portfolio.silver_lady_s.dto.product.HomeSectionDto;
+import com.portfolio.silver_lady_s.dto.product.ProductAdminDto;
 import com.portfolio.silver_lady_s.dto.product.ProductDto;
 import com.portfolio.silver_lady_s.dto.product.SizeCountDto;
 import com.portfolio.silver_lady_s.dto.product.UpdateProductRequest;
@@ -26,6 +27,9 @@ public interface ProductService {
     ProductDto getById(Long id);
 
     ProductDto getByIdAny(Long id);
+
+    /** Admin: tannarx bilan */
+    ProductAdminDto getAdminById(Long id);
 
     List<ProductDto> getSimilarProducts(Long productId, int limit);
 

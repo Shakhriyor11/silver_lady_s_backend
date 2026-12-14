@@ -35,6 +35,7 @@ class OrderControllerTest extends AbstractIntegrationTest {
         product.setName("Oltin uzuk");
         product.setDescription("Test mahsulot");
         product.setPrice(new BigDecimal("500000.00"));
+        product.setStockQuantity(10);
         product.getCategories().add(c);
         product = productRepository.save(product);
     }

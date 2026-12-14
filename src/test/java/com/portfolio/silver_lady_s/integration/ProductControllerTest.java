@@ -266,11 +266,11 @@ class ProductControllerTest extends AbstractIntegrationTest {
     // ── DELETE /api/products/{id} (soft delete) ───────────────────────────────────
 
     @Test
-    void deleteProduct_admin_softDeletesAndReturns204() throws Exception {
+    void archiveProduct_admin_hidesFromPublic() throws Exception {
         String token = adminToken();
         Product p = saveProduct("O'chiriladigan uzuk", "100000.00");
 
-        mockMvc.perform(delete("/api/products/" + p.getId())
+        mockMvc.perform(patch("/api/products/" + p.getId() + "/archive")
                         .header("Authorization", bearer(token)))
                 .andExpect(status().isNoContent());
 
@@ -325,6 +325,104 @@ class ProductControllerTest extends AbstractIntegrationTest {
         mockMvc.perform(patch("/api/products/" + p.getId() + "/restore")
                         .header("Authorization", bearer(token)))
                 .andExpect(status().isNotFound());
+    }
+
+    // ── tannarx va artikul (POS) ──────────────────────────────────────────────────
+
+    @Test
+    void costPriceAndSku_savedByAdmin_neverInPublicResponses() throws Exception {
+        String token = adminToken();
+        CreateProductRequest req = buildCreateRequest("Kumush uzuk", "250000.00");
+        req.setCostPrice(new BigDecimal("150000.00"));
+        req.setSku("  SL-001 ");
+
+        String body = mockMvc.perform(post("/api/products").header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON).content(toJson(req)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.costPrice").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        Long id = objectMapper.readTree(body).get("id").asLong();
+
+        // Ommaviy endpointlar (anonim ham, admin ham) tannarxni qaytarmaydi
+        mockMvc.perform(get("/api/products")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].costPrice").doesNotExist());
+        mockMvc.perform(get("/api/products/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.costPrice").doesNotExist());
+        mockMvc.perform(get("/api/products/" + id).header("Authorization", bearer(token)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.costPrice").doesNotExist());
+
+        // Faqat admin endpointida: ProductDto maydonlari + costPrice
+        mockMvc.perform(get("/api/products/" + id + "/admin").header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Kumush uzuk"))
+                .andExpect(jsonPath("$.costPrice").value(150000.00));
+        mockMvc.perform(get("/api/products/" + id + "/admin")).andExpect(status().isForbidden());   // anonim: GET /api/products/** ochiq, @PreAuthorize rad etadi
+        mockMvc.perform(get("/api/products/" + id + "/admin").header("Authorization", bearer(userToken())))
+                .andExpect(status().isForbidden());
+
+        Product saved = productRepository.findById(id).orElseThrow();
+        assertThat(saved.getSku()).isEqualTo("SL-001");
+        assertThat(saved.getCostPrice()).isEqualByComparingTo("150000.00");
+    }
+
+    @Test
+    void update_withoutCostAndSku_keepsThem_blankSkuClears() throws Exception {
+        String token = adminToken();
+        Product p = saveProduct("Zirak", "90000.00");
+        p.setCostPrice(new BigDecimal("50000.00"));
+        p.setSku("SL-2");
+        productRepository.save(p);
+
+        UpdateProductRequest keep = new UpdateProductRequest();
+        keep.setName("Zirak");
+        keep.setPrice(new BigDecimal("95000.00"));
+        keep.setCategoryIds(List.of(category.getId()));
+        mockMvc.perform(put("/api/products/" + p.getId()).header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON).content(toJson(keep)))
+                .andExpect(status().isOk());
+        Product after = productRepository.findById(p.getId()).orElseThrow();
+        assertThat(after.getCostPrice()).isEqualByComparingTo("50000.00");     // eski forma o'chirib yubormadi
+        assertThat(after.getSku()).isEqualTo("SL-2");
+
+        keep.setSku("   ");
+        mockMvc.perform(put("/api/products/" + p.getId()).header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON).content(toJson(keep)))
+                .andExpect(status().isOk());
+        assertThat(productRepository.findById(p.getId()).orElseThrow().getSku()).isNull();
+    }
+
+    @Test
+    void duplicateSku_isRejectedWithConflict_andNegativeCostWithBadRequest() throws Exception {
+        String token = adminToken();
+        Product other = saveProduct("Boshqa", "100000.00");
+        other.setSku("SL-3");
+        productRepository.save(other);
+
+        CreateProductRequest dup = buildCreateRequest("Yangi", "100000.00");
+        dup.setSku("SL-3");
+        mockMvc.perform(post("/api/products").header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON).content(toJson(dup)))
+                .andExpect(status().isConflict());
+
+        Product p = saveProduct("Uchinchi", "100000.00");
+        UpdateProductRequest upd = new UpdateProductRequest();
+        upd.setName("Uchinchi");
+        upd.setPrice(new BigDecimal("100000.00"));
+        upd.setCategoryIds(List.of(category.getId()));
+        upd.setSku("SL-3");
+        mockMvc.perform(put("/api/products/" + p.getId()).header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON).content(toJson(upd)))
+                .andExpect(status().isConflict());
+        upd.setSku("SL-3");   // o'z artikulini qayta yuborish xato emas
+        mockMvc.perform(put("/api/products/" + other.getId()).header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON).content(toJson(upd)))
+                .andExpect(status().isOk());
+
+        CreateProductRequest negative = buildCreateRequest("Manfiy", "100000.00");
+        negative.setCostPrice(new BigDecimal("-1"));
+        mockMvc.perform(post("/api/products").header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON).content(toJson(negative)))
+                .andExpect(status().isBadRequest());
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────────

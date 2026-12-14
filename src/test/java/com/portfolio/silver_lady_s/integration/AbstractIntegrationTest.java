@@ -16,8 +16,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -38,13 +36,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Testcontainers
 public abstract class AbstractIntegrationTest {
 
-    @Container
+    // Bitta konteyner barcha test sinflari uchun: Spring konteksti sinflar orasida keshlanadi, shuning uchun
+    // konteyner har sinfdan keyin o'chirilsa, keyingi sinf eski portga ulanishga urinadi. JVM tugagach Ryuk o'chiradi.
     @ServiceConnection
     static final PostgreSQLContainer<?> postgres =
             new PostgreSQLContainer<>("postgres:16-alpine");
+
+    static {
+        postgres.start();
+    }
 
     @Autowired protected MockMvc mockMvc;
     @Autowired protected ObjectMapper objectMapper;
@@ -66,6 +68,7 @@ public abstract class AbstractIntegrationTest {
                         categories,
                         refresh_tokens,
                         contact_messages,
+                        pos_stock_events,
                         users
                     RESTART IDENTITY CASCADE
                     """);
