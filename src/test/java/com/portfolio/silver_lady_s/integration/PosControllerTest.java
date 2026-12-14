@@ -307,4 +307,17 @@ class PosControllerTest extends AbstractIntegrationTest {
                 .filter(e -> e.getId().equals(sizeEntryId))
                 .findFirst().orElseThrow().getQuantity());
     }
+
+    @Test
+    void posAccount_logsInWithPassword_readsCatalog_butNotAdminEndpoints() throws Exception {
+        createUser("kassa-login@test.com", "Kassa1234!", com.portfolio.silver_lady_s.entity.UserRole.POS);
+        String token = loginToken("kassa-login@test.com", "Kassa1234!");
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/pos/catalog")
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/users")
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isForbidden());
+    }
 }
