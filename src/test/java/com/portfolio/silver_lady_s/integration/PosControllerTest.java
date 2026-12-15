@@ -96,6 +96,24 @@ class PosControllerTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[0].categories[0]").value("Uzuklar"));
     }
 
+    @Test
+    void catalog_usesUzbekNamesAndFallsBackToBaseName() throws Exception {
+        Product withUz = productWithSizes("Silver ring", 1, 1);
+        withUz.setNameUz("Kumush uzuk");
+        productRepository.save(withUz);
+        Product withoutUz = simpleProduct("Zanjir", 5);
+        withoutUz.setNameUz("  ");
+        productRepository.save(withoutUz);
+
+        String body = mockMvc.perform(get("/api/pos/catalog").header("Authorization", bearer(posToken)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(body)
+                .contains("\"name\":\"Kumush uzuk\"")
+                .contains("\"name\":\"Zanjir\"")
+                .doesNotContain("Silver ring");
+    }
+
     // ── ombor hodisalari ──────────────────────────────────────────────────────────
 
     @Test
