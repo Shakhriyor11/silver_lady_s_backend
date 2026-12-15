@@ -12,6 +12,7 @@ import java.util.List;
 /**
  * Kassa katalogi uchun mahsulot. Chegirma maydonlari xom holda yuboriladi — kassa chegirmali narxni
  * sotuv paytida o'zi hisoblaydi (offline'da ham chegirma muddati boshlanishi/tugashi mumkin).
+ * Nomlar (mahsulot va kategoriya) o'zbekcha: nameUz, bo'sh bo'lsa name.
  * Tannarx shu yerda bor, shuning uchun bu DTO faqat POS rolli endpointda qaytariladi.
  */
 public record PosCatalogItemDto(
@@ -34,6 +35,11 @@ public record PosCatalogItemDto(
     public record Size(Long id, String size, int quantity) {
     }
 
+    /** Saytda ko'rinadigan o'zbekcha nom; to'ldirilmagan bo'lsa — asosiy nom (saytdagi t(obj, "name") qoidasi) */
+    static String uzOrDefault(String uz, String fallback) {
+        return uz != null && !uz.isBlank() ? uz : fallback;
+    }
+
     public static PosCatalogItemDto from(Product p) {
         String imageUrl = p.getImages().stream()
                 .sorted(Comparator.comparing(ProductImage::isPrimary).reversed())
@@ -42,7 +48,7 @@ public record PosCatalogItemDto(
                 .orElse(null);
         return new PosCatalogItemDto(
                 p.getId(),
-                p.getName(),
+                uzOrDefault(p.getNameUz(), p.getName()),
                 p.getSku(),
                 p.isActive(),
                 p.getPrice(),
@@ -53,7 +59,7 @@ public record PosCatalogItemDto(
                 p.getDiscountEndsAt(),
                 p.getStockQuantity(),
                 p.getSizeEntries().stream().map(e -> new Size(e.getId(), e.getSize(), e.getQuantity())).toList(),
-                p.getCategories().stream().sorted(Comparator.comparing(Category::getId)).map(Category::getName).toList(),
+                p.getCategories().stream().sorted(Comparator.comparing(Category::getId)).map(c -> uzOrDefault(c.getNameUz(), c.getName())).toList(),
                 imageUrl,
                 p.getUpdatedAt());
     }
