@@ -110,3 +110,17 @@ app:
       # Parol HECH QACHON bu yerda yozilmaydi — faqat .env orqali
       password: ${BOOTSTRAP_ADMIN_PASSWORD:}
       full-name: ${BOOTSTRAP_ADMIN_FULL_NAME:Main Admin}
+
+  # Do'kon kassasi (POS) xodimlari: kirish, tokenlar, birinchi super-admin
+  pos:
+    access-token-minutes: ${POS_ACCESS_TOKEN_MIN:30}
+    refresh-token-days: ${POS_REFRESH_TOKEN_DAYS:30}
+    max-failed-logins: ${POS_MAX_FAILED_LOGINS:5}
+    lock-minutes: ${POS_LOCK_MINUTES:5}
+    bcrypt-cost: ${POS_BCRYPT_COST:12}
+    bootstrap:
+      enabled: ${POS_BOOTSTRAP_ENABLED:false}
+      username: ${POS_BOOTSTRAP_USERNAME:}
+      # Parol HECH QACHON bu yerda yozilmaydi — faqat .env orqali
+      password: ${POS_BOOTSTRAP_PASSWORD:}
+      full-name: ${POS_BOOTSTRAP_FULL_NAME:}

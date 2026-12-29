@@ -44,6 +44,22 @@ public class JwtService {
                 .sign(algorithm);
     }
 
+    /**
+     * Kassa (POS) xodimi tokeni. {@code subject} — pos_users.id (sayt users.id emas!), shuning uchun JwtAuthFilter bu rollarni
+     * faqat /api/pos/** ga kiritadi. "email" claim'iga login (username) yoziladi.
+     */
+    public String generatePosAccessToken(long posUserId, String username, UserRole role, long minutes) {
+        Instant now = Instant.now();
+        return JWT.create()
+                .withIssuer(issuer)
+                .withSubject(String.valueOf(posUserId))
+                .withIssuedAt(now)
+                .withExpiresAt(now.plus(minutes, ChronoUnit.MINUTES))
+                .withClaim("email", username)
+                .withClaim("role", role.name())
+                .sign(algorithm);
+    }
+
     public UserPrincipal verify(String token) throws JWTVerificationException {
         DecodedJWT jwt = verifier.verify(token);
         return new UserPrincipal(

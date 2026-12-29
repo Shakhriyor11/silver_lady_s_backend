@@ -85,6 +85,24 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/orders").authenticated()
                         .requestMatchers("/api/orders/my/**").authenticated()
 
+                        // POS kassa xodimlari (pos_users): kirish ochiq; qolgan /api/pos/auth/** — faqat shu rollar.
+                        // Eski "POS" qurilma roli bilan aralashmasligi uchun /api/pos/** qoidasidan OLDIN turishi shart.
+                        .requestMatchers(HttpMethod.POST, "/api/pos/auth/login", "/api/pos/auth/refresh", "/api/pos/auth/logout").permitAll()
+                        .requestMatchers("/api/pos/auth/**").hasAnyRole("POS_ADMIN", "POS_CASHIER")
+
+                        // Sozlamalar: o'qish — ikkala rol, o'zgartirish — faqat super-admin; mijozlar — ikkala rol
+                        .requestMatchers(HttpMethod.GET, "/api/pos/settings").hasAnyRole("POS_ADMIN", "POS_CASHIER")
+                        .requestMatchers(HttpMethod.PUT, "/api/pos/settings/**").hasRole("POS_ADMIN")
+                        .requestMatchers("/api/pos/customers/**").hasAnyRole("POS_ADMIN", "POS_CASHIER")
+                        .requestMatchers("/api/pos/sales/**").hasAnyRole("POS_ADMIN", "POS_CASHIER")
+                        .requestMatchers(HttpMethod.GET, "/api/pos/catalog", "/api/pos/catalog/changes", "/api/pos/catalog/ids")
+                        .hasAnyRole("POS", "POS_ADMIN", "POS_CASHIER")
+                        .requestMatchers("/api/pos/shifts/**", "/api/pos/shifts").hasAnyRole("POS_ADMIN", "POS_CASHIER")
+                        .requestMatchers(HttpMethod.PUT, "/api/pos/users/me/password").hasAnyRole("POS_ADMIN", "POS_CASHIER")
+                        .requestMatchers("/api/pos/users/**", "/api/pos/users", "/api/pos/audit", "/api/pos/reports/**").hasRole("POS_ADMIN")
+                        // Bir martalik import: sayt ADMIN akkaunti (POS xodimlari emas)
+                        .requestMatchers("/api/pos/admin/**").hasRole("ADMIN")
+
                         // POS kassa: low-stock va conflicts — ADMIN yoki POS; qolgan /api/pos/** — faqat POS.
                         // Aniqroq qoida oldin turishi shart (birinchi mos kelgani ishlaydi).
                         .requestMatchers(HttpMethod.GET, "/api/pos/low-stock", "/api/pos/conflicts").hasAnyRole("ADMIN", "POS")

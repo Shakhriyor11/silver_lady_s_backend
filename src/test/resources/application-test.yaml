@@ -33,3 +33,6 @@ app:
     max-viewed-ids: 50
   rate-limit:
     enabled: false
+  pos:
+    # BCrypt cost testda minimal (tezlik uchun); prod'da 12
+    bcrypt-cost: 4

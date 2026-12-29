@@ -42,6 +42,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         try {
             UserPrincipal principal = jwtService.verify(token);
 
+            // Kassa xodimining id'si pos_users jadvalidan — sayt users.id bilan ustma-ust tushishi mumkin. Shuning uchun
+            // bunday token sayt endpointlariga (savat, buyurtma, profil …) umuman o'tkazilmaydi.
+            if (principal.getRole().isPosStaff() && !request.getRequestURI().startsWith("/api/pos/")) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.getWriter().write(
+                        "{\"status\":403,\"title\":\"Forbidden\",\"detail\":\"Access denied\"}");
+                return;
+            }
+
             var auth = new UsernamePasswordAuthenticationToken(
                     principal,
                     null,
