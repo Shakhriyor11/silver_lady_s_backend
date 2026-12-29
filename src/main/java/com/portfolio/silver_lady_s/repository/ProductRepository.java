@@ -88,8 +88,16 @@ public interface ProductRepository extends JpaRepository<Product, Long>, Product
     // ── Checkout: pessimistic lock (SELECT … FOR UPDATE) ─────────────────────
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM Product p WHERE p.id IN :ids")
+    @Query("SELECT p FROM Product p WHERE p.id IN :ids ORDER BY p.id")
     List<Product> findAllByIdsForUpdate(@Param("ids") List<Long> ids);
+
+    // ── POS katalogi: o'zgarganlar va hamma id'lar (qulfsiz, faqat o'qish) ───
+
+    @Query("SELECT p.id FROM Product p WHERE p.updatedAt >= :since ORDER BY p.id")
+    List<Long> findIdsUpdatedSince(@Param("since") java.time.Instant since, Pageable pageable);
+
+    @Query("SELECT p.id FROM Product p ORDER BY p.id")
+    List<Long> findAllIds();
 
     // ── Step-2 fetch with JOIN FETCH (used after ID pagination) ──────────────
 

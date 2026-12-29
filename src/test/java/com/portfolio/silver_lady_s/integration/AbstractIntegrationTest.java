@@ -69,6 +69,12 @@ public abstract class AbstractIntegrationTest {
                         refresh_tokens,
                         contact_messages,
                         pos_stock_events,
+                        pos_receipt_prints, pos_stock_movements, pos_cash_movements,
+                        pos_cashback_allocations, pos_cashback_ledger,
+                        pos_refund_payments, pos_return_items, pos_sale_returns,
+                        pos_payments, pos_sale_items, pos_sales,
+                        pos_shifts, pos_receipt_blocks, pos_receipt_counters, pos_devices,
+                        pos_refresh_tokens, pos_audit_log, pos_settings, pos_customers, pos_users,
                         users
                     RESTART IDENTITY CASCADE
                     """);
