@@ -28,6 +28,12 @@ public final class PosShiftDtos {
     public record MethodAmount(PaymentMethod method, long amount) {
     }
 
+    /** Smenada sotilgan qator: soldAt — chek vaqti; unitPrice — chegirmasiz dona narxi; amount — chegirmalardan keyingi summa; voided — chek bekor qilingan;
+     *  payments va cashbackSpent — butun chek bo'yicha (qatorga bo'linmaydi) */
+    public record SoldItem(String receiptNo, Instant soldAt, String name, String sizeLabel, int qty, long unitPrice, long amount,
+                           int returnedQty, boolean voided, List<MethodAmount> payments, long cashbackSpent) {
+    }
+
     /**
      * X (ochiq smena) yoki Z (yopilgan) hisobot. salesTotal — cheklar jami (cashback bilan to'langan qism ham ichida);
      * cashSales — kassaga tushgan sof naqd (qaytimsiz); paymentsByMethod — to'lov turlari kesimi (cashback bundan tashqari).
@@ -37,6 +43,6 @@ public final class PosShiftDtos {
                                       long cashbackEarned, int returnsCount, int voidsCount, long refundGross,
                                       List<MethodAmount> paymentsByMethod, List<MethodAmount> refundsByMethod, long cashSales,
                                       long cashRefunds, Long expectedCash, Long countedCash, Long difference,
-                                      boolean differenceHidden, String note) {
+                                      boolean differenceHidden, String note, List<SoldItem> items) {
     }
 }
