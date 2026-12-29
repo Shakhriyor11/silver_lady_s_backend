@@ -2,6 +2,7 @@ package com.portfolio.silver_lady_s.pos.shift;
 
 import com.portfolio.silver_lady_s.pos.domain.PaymentMethod;
 import com.portfolio.silver_lady_s.pos.shift.PosShiftDtos.MethodAmount;
+import com.portfolio.silver_lady_s.pos.shift.PosShiftDtos.SoldItem;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -9,6 +10,9 @@ import org.springframework.stereotype.Repository;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.Optional;
 
 /** pos_shifts va pos_cash_movements */
@@ -76,6 +80,30 @@ public class PosShiftRepository {
     public long expectedCash(long shiftId) {
         return jdbc.sql("SELECT COALESCE(SUM(amount_tiyin), 0) FROM pos_cash_movements WHERE shift_id = :id").param("id", shiftId)
                 .query(Long.class).single();
+    }
+
+    /** Shu smenada sotilgan qatorlar, sotilish tartibida. Qaytarilgan soni — qaytarish qaysi smenada bo'lganidan qat'i nazar. */
+    public List<SoldItem> soldItems(long shiftId) {
+        Map<String, List<MethodAmount>> paid = new HashMap<>();
+        jdbc.sql("""
+                        SELECT s.receipt_no, p.method, SUM(p.amount_tiyin) AS amount FROM pos_payments p JOIN pos_sales s ON s.id = p.sale_id
+                        WHERE s.shift_id = :id GROUP BY s.receipt_no, p.method ORDER BY s.receipt_no, p.method""")
+                .param("id", shiftId)
+                .query((org.springframework.jdbc.core.RowCallbackHandler) rs -> paid
+                        .computeIfAbsent(rs.getString("receipt_no"), k -> new ArrayList<>())
+                        .add(new MethodAmount(PaymentMethod.valueOf(rs.getString("method")), rs.getLong("amount"))));
+        return jdbc.sql("""
+                        SELECT s.receipt_no, s.created_at, s.status, s.cashback_spent_tiyin, i.unit_price_tiyin, i.product_name, i.size_label, i.qty, i.line_total_tiyin,
+                               COALESCE((SELECT SUM(ri.qty) FROM pos_return_items ri JOIN pos_sale_returns r ON r.id = ri.return_id
+                                         WHERE ri.sale_item_id = i.id AND r.type = 'RETURN'), 0) AS returned_qty
+                        FROM pos_sales s JOIN pos_sale_items i ON i.sale_id = s.id
+                        WHERE s.shift_id = :id ORDER BY s.created_at, s.id, i.line_no""")
+                .param("id", shiftId)
+                .query((rs, n) -> new SoldItem(rs.getString("receipt_no"), rs.getTimestamp("created_at").toInstant(),
+                        rs.getString("product_name"), rs.getString("size_label"), rs.getInt("qty"), rs.getLong("unit_price_tiyin"), rs.getLong("line_total_tiyin"),
+                        rs.getInt("returned_qty"), "VOIDED".equals(rs.getString("status")),
+                        paid.getOrDefault(rs.getString("receipt_no"), List.of()), rs.getLong("cashback_spent_tiyin")))
+                .list();
     }
 
     public Totals totals(long shiftId) {

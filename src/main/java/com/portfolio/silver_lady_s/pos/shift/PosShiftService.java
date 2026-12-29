@@ -108,7 +108,7 @@ public class PosShiftService {
         return new ShiftReportResponse(s.id(), s.cashierName(), s.status(), s.openedAt(), s.closedAt(), s.openingCashTiyin(), t.salesCount(),
                 t.salesTotal(), t.manualDiscount(), t.cashbackSpent(), t.cashbackEarned(), t.returnsCount(), t.voidsCount(), t.refundGross(),
                 t.payments(), t.refunds(), t.cashSales(), t.cashRefunds(), hide ? null : expected, s.countedCashTiyin(),
-                hide || s.differenceTiyin() == null ? null : s.differenceTiyin(), hide, s.note());
+                hide || s.differenceTiyin() == null ? null : s.differenceTiyin(), hide, s.note(), repo.soldItems(s.id()));
     }
 
     private ShiftResponse toResponse(ShiftRow s, PosUser actor) {
